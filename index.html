@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>気象予報士試験 演習アプリ（一般・専門・実技）</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --general: #0369a1;
+      --general-bg: #e0f2fe;
+      --expert: #0f766e;
+      --expert-bg: #ccfbf1;
+      --practical: #b45309;
+      --practical-bg: #fef3c7;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warning: #a16207;
+      --warning-bg: #fef9c3;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .brand svg { width: 28px; height: 28px; flex-shrink: 0; }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    nav button:hover { background: rgba(255,255,255,0.25); }
+    nav button.active {
+      background: #fff;
+      color: var(--primary);
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 16px 60px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.12);
+    }
+    .stat-cta {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .stat-card.general .stat-cta { color: var(--general); }
+    .stat-card.expert .stat-cta { color: var(--expert); }
+    .stat-card.practical .stat-cta { color: var(--practical); }
+    .stat-card.general { border-top-color: var(--general); }
+    .stat-card.expert { border-top-color: var(--expert); }
+    .stat-card.practical { border-top-color: var(--practical); }
+    .stat-title { font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+    .stat-sub { font-size: 0.85rem; color: var(--muted); }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.3s ease; }
+    .general .progress-fill { background: var(--general); }
+    .expert .progress-fill { background: var(--expert); }
+    .practical .progress-fill { background: var(--practical); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-general { background: var(--general-bg); color: var(--general); }
+    .badge-expert { background: var(--expert-bg); color: var(--expert); }
+    .badge-practical { background: var(--practical-bg); color: var(--practical); }
+    .badge-topic { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .badge-diff { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-block { width: 100%; }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
+    label { font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+    select, input[type="number"], input[type="text"], textarea {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    /* Quiz view */
+    .quiz-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .timer-pill {
+      background: #0f172a;
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .question-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .question-text {
+      font-size: 1.05rem;
+      line-height: 1.75;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+    }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .diagram-box svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .choice-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      transition: all 0.12s;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .choice-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .choice-btn.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+    .choice-btn.wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+    .choice-num {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .choice-btn.selected .choice-num { background: var(--primary); color: #fff; }
+    .choice-btn.correct .choice-num { background: var(--success); color: #fff; }
+    .choice-btn.wrong .choice-num { background: var(--danger); color: #fff; }
+
+    .practical-input {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      margin-bottom: 14px;
+    }
+    .kw-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .kw-chip {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .kw-hit { background: var(--success-bg); color: var(--success); border: 1px solid #86efac; }
+    .kw-miss { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+
+    .explanation-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 10px;
+      border-left: 5px solid var(--primary);
+      background: #f8fafc;
+    }
+    .explanation-box.is-correct { border-left-color: var(--success); background: #f0fdf4; }
+    .explanation-box.is-wrong { border-left-color: var(--danger); background: #fef2f2; }
+    .explanation-box.is-partial { border-left-color: var(--warning); background: #fefce8; }
+    .exp-header {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .exp-body {
+      font-size: 0.96rem;
+      white-space: pre-wrap;
+      line-height: 1.75;
+    }
+    .model-answer-box {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 10px 0 14px;
+    }
+    .self-grade-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .memo-box {
+      margin-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 12px;
+    }
+    .memo-box summary {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .memo-box textarea {
+      width: 100%;
+      margin-top: 8px;
+      min-height: 64px;
+      font-size: 0.9rem;
+    }
+
+    .prompt-output {
+      width: 100%;
+      min-height: 220px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .json-input {
+      width: 100%;
+      min-height: 200px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+    }
+    .quiz-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    @media (max-width: 600px) {
+      .card { padding: 16px; }
+      header { padding: 12px 14px; }
+      .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      nav { justify-content: space-between; }
+      nav button { flex: 1; text-align: center; padding: 8px 6px; font-size: 0.82rem; }
+      .stats-grid { grid-template-columns: 1fr; gap: 12px; }
+      .setup-row { flex-direction: column; align-items: stretch; }
+      .form-group { max-width: 100% !important; min-width: 0; }
+      select, input[type="number"], input[type="text"], textarea { font-size: 16px; }
+      .btn { width: 100%; }
+      .quiz-actions .btn { width: 100%; }
+      .choice-btn { padding: 12px 14px; font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="switchView('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+        </svg>
+        <span>気象予報士試験 演習アプリ</span>
+      </div>
+      <nav>
+        <button id="nav-home" class="active" onclick="switchView('home')">ホーム</button>
+        <button id="nav-quiz" onclick="switchView('quiz')">演習</button>
+        <button id="nav-import" onclick="switchView('import')">問題を追加</button>
+        <button id="nav-manage" onclick="switchView('manage')">問題一覧</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div class="card">
+        <div class="section-title">🎯 演習をはじめる</div>
+        <div class="setup-row">
+          <div class="form-group">
+            <label for="setup-category">科目</label>
+            <select id="setup-category">
+              <option value="all">すべての科目</option>
+              <option value="general">学科（一般知識）</option>
+              <option value="expert">学科（専門知識）</option>
+              <option value="practical">実技（記述・図表）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setup-mode">出題対象</label>
+            <select id="setup-mode">
+              <option value="all">すべて</option>
+              <option value="unanswered">未解答のみ</option>
+              <option value="wrong">間違えた問題・要復習のみ</option>
+            </select>
+          </div>
+          <div class="form-group" style="max-width: 140px;">
+            <label for="setup-count">問題数</label>
+            <input type="number" id="setup-count" min="1" max="100" value="5">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="startQuiz()">▶ 演習スタート</button>
+          <button class="btn btn-outline" onclick="switchView('import')">＋ Geminiで新しい問題を追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">💡 過去問を温存して実力をつける使い方</div>
+        <p style="font-size:0.94rem; color:var(--muted);">
+          1. 上部の<strong>「問題を追加」</strong>タブで、科目・分野・問題数を指定して<strong>Gemini用プロンプト</strong>をコピーします。<br>
+          2. そのプロンプトをGeminiに貼り付けて実行すると、本番形式の演習問題がJSON形式で生成されます。<br>
+          3. 生成されたJSONをこのアプリに貼り付けて追加すれば、自動保存され、いつでも演習・採点・復習ができます。
+        </p>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="view">
+      <div id="quiz-container"></div>
+    </section>
+
+    <!-- IMPORT VIEW -->
+    <section id="view-import" class="view">
+      <div class="card">
+        <div class="section-title">1. Gemini用・問題生成プロンプトを作成</div>
+        <div class="setup-row">
+          <div class="form-group">
+            <label for="gen-category">科目</label>
+            <select id="gen-category" onchange="updatePrompt()">
+              <option value="general">学科（一般知識）</option>
+              <option value="expert">学科（専門知識）</option>
+              <option value="practical">実技（記述・図表）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="gen-topic">分野・テーマ（任意）</label>
+            <input type="text" id="gen-topic" placeholder="例：大気の熱力学、温帯低気圧、気象業務法" oninput="updatePrompt()">
+          </div>
+          <div class="form-group" style="max-width: 140px;">
+            <label for="gen-difficulty">難易度</label>
+            <select id="gen-difficulty" onchange="updatePrompt()">
+              <option value="基礎〜標準">基礎〜標準</option>
+              <option value="本番レベル" selected>本番レベル</option>
+              <option value="やや難（応用）">やや難（応用）</option>
+            </select>
+          </div>
+          <div class="form-group" style="max-width: 110px;">
+            <label for="gen-count">問題数</label>
+            <input type="number" id="gen-count" min="1" max="15" value="3" oninput="updatePrompt()">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="copyPrompt()">📋 プロンプトをコピー</button>
+        <div class="prompt-output" id="prompt-output"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">2. 生成されたJSONを読み込む</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
+          Geminiが出力したJSONコード（<code>[ ... ]</code> の部分、またはコードブロックごとでも可）を下に貼り付けて「問題を追加」を押してください。
+        </p>
+        <textarea id="json-import-area" class="json-input" placeholder='[ { "category": "general", "topic": "大気の熱力学", ... } ]'></textarea>
+        <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-primary" onclick="importJSON()">＋ 問題を追加する</button>
+          <label class="btn btn-secondary btn-sm" style="margin:0;">
+            📁 JSONファイルから読込
+            <input type="file" accept=".json,.txt" style="display:none;" onchange="importFromFile(event)">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- MANAGE VIEW -->
+    <section id="view-manage" class="view">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div class="section-title" style="margin:0;">保存されている問題一覧</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="exportAllJSON()">⬇ JSON書き出し</button>
+            <button class="btn btn-outline btn-sm" onclick="resetHistory()">↺ 解答履歴をリセット</button>
+            <button class="btn btn-danger btn-sm" onclick="resetToSamples()">初期サンプルに戻す</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="manage-table">
+            <thead>
+              <tr>
+                <th>科目</th>
+                <th>分野</th>
+                <th>問題文（冒頭）</th>
+                <th>状態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="manage-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY_Q = 'wx_exam_questions_v1';
+    const STORAGE_KEY_H = 'wx_exam_history_v1';
+
+    const CATEGORY_LABELS = {
+      general: '学科（一般）',
+      expert: '学科（専門）',
+      practical: '実技'
+    };
+
+    // 初期サンプル問題（開いてすぐに試せるセット）
+    const SAMPLE_QUESTIONS = [
+      {
+        id: 'sample-g-1',
+        category: 'general',
+        topic: '大気の熱力学',
+        difficulty: '本番レベル',
+        question: '乾燥空気塊が高度 0 m（気温 24 ℃）から断熱上昇し、高度 1,000 m で持ち上げ凝結高度（LCL）に達した。その後さらに高度 2,000 m まで上昇したときの空気塊の気温として最も適切なものを1つ選べ。\nただし、乾燥断熱減率を 1.0 ℃/100 m、湿潤断熱減率を 0.5 ℃/100 m とし、周囲の空気との混合はないものとする。',
+        choices: [
+          '4 ℃',
+          '9 ℃',
+          '11 ℃',
+          '14 ℃',
+          '19 ℃'
+        ],
+        answerIndex: 1,
+        explanation: '【正解】② 9 ℃\n\n1. 高度 0 m → 1,000 m（未飽和：乾燥断熱減率 1.0 ℃/100 m）\n   1,000 m で 10 ℃ 下がるため、LCL（1,000 m）での気温は 24 - 10 = 14 ℃。\n\n2. 高度 1,000 m → 2,000 m（飽和：湿潤断熱減率 0.5 ℃/100 m）\n   1,000 m で 5 ℃ 下がるため、高度 2,000 m での気温は 14 - 5 = 9 ℃。\n\n※本番では「凝結高度までの上昇」と「凝結高度からの上昇」で減率を切り替える基本計算が頻出です。'
+      },
+      {
+        id: 'sample-g-2',
+        category: 'general',
+        topic: '気象業務法',
+        difficulty: '本番レベル',
+        question: '気象業務法における「気象予報士」および「予報業務の許可」に関する次の記述(a)〜(c)の正誤の組み合わせとして正しいものを1つ選べ。\n\n(a) 気象庁以外の者が気象の予報の業務を行おうとする場合は、気象庁長官の許可を受けなければならない。\n(b) 予報業務の許可を受けた者が、気象の予想を行う場合は、気象庁から発表される警報の伝達のみを行うときであっても、気象予報士に現象の予想を行わせなければならない。\n(c) 気象予報士が欠格事由に該当するに至った場合、その登録は抹消される。',
+        choices: [
+          '(a)正  (b)正  (c)正',
+          '(a)正  (b)正  (c)誤',
+          '(a)正  (b)誤  (c)正',
+          '(a)誤  (b)正  (c)正',
+          '(a)誤  (b)誤  (c)正'
+        ],
+        answerIndex: 2,
+        explanation: '【正解】③ (a)正 (b)誤 (c)正\n\n(a) 正しい。気象業務法第17条により、気象庁以外の者が予報業務を行うには気象庁長官の許可が必要です。\n(b) 誤り。気象庁が発表した予報・警報を「解説せずそのまま伝達するのみ」の業務には予報業務の許可も気象予報士の配置も不要です。気象予報士に行わせなければならないのは「現象の予想」です（第19条の2）。\n(c) 正しい。欠格事由に該当したときは登録が抹消されます（第24条の25）。'
+      },
+      {
+        id: 'sample-e-1',
+        category: 'expert',
+        topic: '気象衛星画像',
+        difficulty: '本番レベル',
+        question: '気象衛星の「可視画像」と「赤外画像」の特徴および雲の判別に関する次の記述のうち、正しいものを1つ選べ。',
+        choices: [
+          '可視画像では、夜間でも太陽光の反射を利用して下層雲を明瞭に判別できる。',
+          '赤外画像では、雲頂温度が高い雲ほど白く（明るく）表示される。',
+          '霧や層雲などの背の低い雲は、一般に赤外画像では地表との温度差が小さく判別しにくいため、可視画像や差分画像が有効である。',
+          '積乱雲は、可視画像では暗く、赤外画像では明るく写るのが特徴である。',
+          '巻雲（上層雲）は一般に薄く、可視画像では厚い積乱雲と同じくらい白く写る。'
+        ],
+        answerIndex: 2,
+        explanation: '【正解】③\n\n① 誤り：可視画像は太陽光の反射を捉えるため、夜間は観測できません。\n② 誤り：赤外画像は雲頂温度が「低い」雲（高度が高い雲）ほど白く表示されます。\n③ 正しい：霧や層雲は雲頂高度が低く地表と温度差が小さいため赤外画像で見分けにくいですが、可視画像や赤外差分画像（BTD）が有効です。\n④ 誤り：積乱雲は雲厚が厚く雲頂高度も高いため、可視画像でも赤外画像でも「白く（明るく）」写ります。\n⑤ 誤り：薄い巻雲は太陽光をあまり反射しないため、可視画像では薄暗く（灰色に）写ります。'
+      },
+      {
+        id: 'sample-p-1',
+        category: 'practical',
+        topic: '温帯低気圧と天気図解析',
+        difficulty: '本番レベル',
+        question: '下の模式図は、ある日の 500 hPa 面における気圧の谷（トラフ）と、地上低気圧の中心位置を簡略化して示したものである。この地上低気圧の今後の発達の見込みについて、500 hPa トラフとの位置関係（西側／東側）および鉛直構造の特徴（渦度移流・温度移流の観点）に触れて 50〜80 字程度で述べよ。',
+        svg: `<svg viewBox="0 0 460 220" width="460" height="220" xmlns="http://www.w3.org/2000/svg">
+          <rect width="460" height="220" fill="#ffffff" rx="8"/>
+          <!-- Grid -->
+          <g stroke="#e2e8f0" stroke-width="1">
+            <line x1="0" y1="55" x2="460" y2="55"/><line x1="0" y1="110" x2="460" y2="110"/><line x1="0" y1="165" x2="460" y2="165"/>
+            <line x1="115" y1="0" x2="115" y2="220"/><line x1="230" y1="0" x2="230" y2="220"/><line x1="345" y1="0" x2="345" y2="220"/>
+          </g>
+          <!-- 500hPa contour lines -->
+          <path d="M 30 60 Q 170 140 310 60 T 450 55" fill="none" stroke="#1e40af" stroke-width="2.2"/>
+          <path d="M 30 100 Q 170 185 310 100 T 450 95" fill="none" stroke="#1e40af" stroke-width="2.2"/>
+          <text x="36" y="52" fill="#1e40af" font-size="12" font-weight="bold">500hPa 等高度線</text>
+          <!-- Trough axis -->
+          <line x1="170" y1="45" x2="170" y2="185" stroke="#1e40af" stroke-width="2.5" stroke-dasharray="7,5"/>
+          <text x="122" y="36" fill="#1e40af" font-size="12" font-weight="bold">500hPa トラフ</text>
+          <!-- Surface Low -->
+          <circle cx="285" cy="128" r="22" fill="none" stroke="#dc2626" stroke-width="2"/>
+          <circle cx="285" cy="128" r="38" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="276" y="134" fill="#dc2626" font-size="20" font-weight="bold">L</text>
+          <text x="242" y="184" fill="#dc2626" font-size="12" font-weight="bold">地上低気圧 (996hPa)</text>
+          <!-- Distance arrow -->
+          <line x1="174" y1="128" x2="242" y2="128" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="180" y="121" fill="#475569" font-size="11">約600km</text>
+          <!-- Compass -->
+          <text x="425" y="25" fill="#334155" font-size="12" font-weight="bold">N ↑</text>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#475569"/>
+            </marker>
+          </defs>
+        </svg>`,
+        svgCaption: '模式図：500 hPa 等高度線（青実線）・トラフ（青破線）と地上低気圧 L（赤）の位置関係',
+        modelAnswer: '500hPaトラフが地上低気圧の西側に位置しており（軸が西に傾いており）、地上低気圧付近では正渦度移流による上昇流が強まるため、低気圧は今後さらに発達する。',
+        keywords: ['西側', '正渦度移流', '上昇流', '発達'],
+        explanation: '【解説・採点ポイント】\n・温帯低気圧の発達期には、上層（500 hPa）のトラフが地上低気圧の「西側」に位置し、気圧の谷の軸が高度とともに西へ傾く構造（傾圧不安定）になります。\n・トラフの前面（東側）にあたる地上低気圧の直上では「正渦度移流」が起き、上空での発散と下層での収束・上昇流が強化されるため、低気圧はさらに「発達」します。\n・記述解答では、位置関係（西側）＋力学要因（正渦度移流／上昇流）＋結論（発達する）の3点セットが揃うと高得点になります。'
+      }
+    ];
+
+    // State
+    let questions = [];
+    let history = {}; // { [id]: { status: 'correct'|'wrong'|'partial', lastAnswer: any, updatedAt: number } }
+    let quizQueue = [];
+    let quizIndex = 0;
+    let quizAnswered = false;
+    let selectedChoice = null;
+    let timerInterval = null;
+    let elapsedSec = 0;
+
+    function loadData() {
+      try {
+        const qRaw = localStorage.getItem(STORAGE_KEY_Q);
+        questions = qRaw ? JSON.parse(qRaw) : [...SAMPLE_QUESTIONS];
+        if (!Array.isArray(questions) || questions.length === 0) {
+          questions = [...SAMPLE_QUESTIONS];
+        }
+        const hRaw = localStorage.getItem(STORAGE_KEY_H);
+        history = hRaw ? JSON.parse(hRaw) : {};
+      } catch (e) {
+        questions = [...SAMPLE_QUESTIONS];
+        history = {};
+      }
+    }
+
+    function saveQuestions() {
+      localStorage.setItem(STORAGE_KEY_Q, JSON.stringify(questions));
+    }
+    function saveHistory() {
+      localStorage.setItem(STORAGE_KEY_H, JSON.stringify(history));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.getElementById('nav-' + name).classList.add('active');
+      if (name === 'home') renderStats();
+      if (name === 'manage') renderManageTable();
+      if (name === 'import') updatePrompt();
+      if (name !== 'quiz') stopTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStats() {
+      const cats = [
+        { key: 'general', label: '学科（一般知識）' },
+        { key: 'expert', label: '学科（専門知識）' },
+        { key: 'practical', label: '実技（記述・図表）' }
+      ];
+      const grid = document.getElementById('stats-grid');
+      grid.innerHTML = cats.map(c => {
+        const list = questions.filter(q => q.category === c.key);
+        const total = list.length;
+        const answered = list.filter(q => history[q.id]).length;
+        const correct = list.filter(q => history[q.id]?.status === 'correct').length;
+        const rate = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+        return `
+          <div class="stat-card ${c.key}" onclick="quickStart('${c.key}')">
+            <div class="stat-title">
+              <span>${c.label}</span>
+              <span class="badge badge-${c.key}">${total}問</span>
+            </div>
+            <div class="stat-num">${answered > 0 ? rate + '%' : '—'}</div>
+            <div class="stat-sub">正答 ${correct} / 解答済 ${answered}（全${total}問）</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${answered > 0 ? rate : 0}%"></div></div>
+            <div class="stat-cta">▶ この科目を演習する</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickStart(cat) {
+      document.getElementById('setup-category').value = cat;
+      startQuiz();
+    }
+
+    function startQuiz() {
+      const cat = document.getElementById('setup-category').value;
+      const mode = document.getElementById('setup-mode').value;
+      const count = Math.max(1, parseInt(document.getElementById('setup-count').value || '5', 10));
+
+      let pool = questions.filter(q => cat === 'all' || q.category === cat);
+      if (mode === 'unanswered') {
+        pool = pool.filter(q => !history[q.id]);
+      } else if (mode === 'wrong') {
+        pool = pool.filter(q => history[q.id] && history[q.id].status !== 'correct');
+      }
+
+      if (pool.length === 0) {
+        showToast('条件に合う問題がありません。別の条件を選ぶか問題を追加してください。');
+        return;
+      }
+
+      // Shuffle
+      pool = [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+      quizQueue = pool;
+      quizIndex = 0;
+      switchView('quiz');
+      startTimer();
+      renderQuestion();
+    }
+
+    function startTimer() {
+      stopTimer();
+      elapsedSec = 0;
+      timerInterval = setInterval(() => {
+        elapsedSec++;
+        const el = document.getElementById('quiz-timer');
+        if (el) {
+          const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+          const s = String(elapsedSec % 60).padStart(2, '0');
+          el.textContent = `${m}:${s}`;
+        }
+      }, 1000);
+    }
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function renderQuestion() {
+      const container = document.getElementById('quiz-container');
+      if (quizQueue.length === 0) {
+        container.innerHTML = `<div class="card empty-state">
+          <p>まだ演習が開始されていません。</p>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="switchView('home')">ホームから演習を始める</button>
+        </div>`;
+        return;
+      }
+
+      if (quizIndex >= quizQueue.length) {
+        stopTimer();
+        const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const s = String(elapsedSec % 60).padStart(2, '0');
+        container.innerHTML = `<div class="card empty-state">
+          <h2 style="margin-bottom:10px;">🎉 演習おつかれさまでした！</h2>
+          <p style="margin-bottom:20px;">${quizQueue.length} 問の演習を完了しました（所要時間 ${m}:${s}）。</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="switchView('home')">ホームに戻って成績を見る</button>
+            <button class="btn btn-outline" onclick="startQuiz()">もう一度演習する</button>
+          </div>
+        </div>`;
+        return;
+      }
+
+      const q = quizQueue[quizIndex];
+      quizAnswered = false;
+      selectedChoice = null;
+      const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const s = String(elapsedSec % 60).padStart(2, '0');
+
+      const diagramHtml = q.svg ? `
+        <div class="diagram-box">
+          ${q.svg}
+          ${q.svgCaption ? `<div class="diagram-caption">${escapeHtml(q.svgCaption)}</div>` : ''}
+        </div>
+      ` : '';
+
+      let inputHtml = '';
+      if (q.category === 'practical') {
+        inputHtml = `
+          <label for="practical-ans" style="display:block; margin-bottom:6px;">記述解答欄</label>
+          <textarea id="practical-ans" class="practical-input" placeholder="ここに解答を入力してください..."></textarea>
+        `;
+      } else {
+        const nums = ['①', '②', '③', '④', '⑤', '⑥'];
+        inputHtml = `<div class="choices-list" id="choices-list">
+          ${(q.choices || []).map((c, idx) => `
+            <button class="choice-btn" data-idx="${idx}" onclick="selectChoice(${idx})">
+              <span class="choice-num">${nums[idx] || (idx + 1)}</span>
+              <span>${escapeHtml(c)}</span>
+            </button>
+          `).join('')}
+        </div>`;
+      }
+
+      container.innerHTML = `
+        <div class="quiz-topbar">
+          <div>問題 <strong>${quizIndex + 1}</strong> / ${quizQueue.length}</div>
+          <div class="timer-pill" id="quiz-timer">${m}:${s}</div>
+        </div>
+        <div class="card">
+          <div class="question-meta">
+            <span class="badge badge-${q.category}">${CATEGORY_LABELS[q.category] || q.category}</span>
+            ${q.topic ? `<span class="badge badge-topic">${escapeHtml(q.topic)}</span>` : ''}
+            ${q.difficulty ? `<span class="badge badge-diff">${escapeHtml(q.difficulty)}</span>` : ''}
+          </div>
+          <div class="question-text">${escapeHtml(q.question)}</div>
+          ${diagramHtml}
+          ${inputHtml}
+          <div class="quiz-actions" id="quiz-actions">
+            <button class="btn btn-primary" onclick="submitAnswer()">採点・解説を表示</button>
+            <button class="btn btn-secondary btn-sm" onclick="switchView('home')">中断してホームへ</button>
+          </div>
+          <div id="explanation-slot"></div>
+          <details class="memo-box">
+            <summary>📝 計算メモ・下書き（採点には影響しません）</summary>
+            <textarea placeholder="自由に使えます..."></textarea>
+          </details>
+        </div>
+      `;
+    }
+
+    function selectChoice(idx) {
+      if (quizAnswered) return;
+      selectedChoice = idx;
+      document.querySelectorAll('.choice-btn').forEach((btn, i) => {
+        btn.classList.toggle('selected', i === idx);
+      });
+    }
+
+    function submitAnswer() {
+      const q = quizQueue[quizIndex];
+      const slot = document.getElementById('explanation-slot');
+      const actions = document.getElementById('quiz-actions');
+
+      if (q.category === 'practical') {
+        const userText = (document.getElementById('practical-ans').value || '').trim();
+        const kws = Array.isArray(q.keywords) ? q.keywords : [];
+        let hitCount = 0;
+        const kwHtml = kws.map(kw => {
+          const hit = userText.includes(kw);
+          if (hit) hitCount++;
+          return `<span class="kw-chip ${hit ? 'kw-hit' : 'kw-miss'}">${hit ? '✓' : '・'} ${escapeHtml(kw)}</span>`;
+        }).join('');
+
+        let autoStatus = 'partial';
+        if (kws.length > 0 && hitCount === kws.length) autoStatus = 'correct';
+        else if (kws.length > 0 && hitCount === 0) autoStatus = 'wrong';
+
+        history[q.id] = { status: autoStatus, updatedAt: Date.now() };
+        saveHistory();
+
+        slot.innerHTML = `
+          <div class="explanation-box is-${autoStatus}">
+            <div class="exp-header">キーワード照合：${hitCount} / ${kws.length} 個ヒット</div>
+            ${kws.length > 0 ? `<div class="kw-list">${kwHtml}</div>` : ''}
+            <div class="model-answer-box">
+              <div style="font-size:0.82rem; font-weight:700; color:var(--muted); margin-bottom:4px;">模範解答</div>
+              <div>${escapeHtml(q.modelAnswer || '')}</div>
+            </div>
+            <div class="exp-body">${escapeHtml(q.explanation || '')}</div>
+            <div class="self-grade-row">
+              <span style="font-size:0.86rem; font-weight:700; color:var(--muted); align-self:center;">自己採点で記録：</span>
+              <button class="btn btn-sm" style="background:var(--success-bg); color:var(--success);" onclick="setSelfGrade('${q.id}', 'correct')">○ 正解</button>
+              <button class="btn btn-sm" style="background:var(--warning-bg); color:var(--warning);" onclick="setSelfGrade('${q.id}', 'partial')">△ 要復習</button>
+              <button class="btn btn-sm" style="background:var(--danger-bg); color:var(--danger);" onclick="setSelfGrade('${q.id}', 'wrong')">× 不正解</button>
+            </div>
+          </div>
+        `;
+      } else {
+        if (selectedChoice === null) {
+          showToast('選択肢を1つ選んでください');
+          return;
+        }
+        quizAnswered = true;
+        const isCorrect = selectedChoice === q.answerIndex;
+        history[q.id] = { status: isCorrect ? 'correct' : 'wrong', updatedAt: Date.now() };
+        saveHistory();
+
+        document.querySelectorAll('.choice-btn').forEach((btn, i) => {
+          btn.disabled = true;
+          if (i === q.answerIndex) btn.classList.add('correct');
+          else if (i === selectedChoice && !isCorrect) btn.classList.add('wrong');
+        });
+
+        slot.innerHTML = `
+          <div class="explanation-box ${isCorrect ? 'is-correct' : 'is-wrong'}">
+            <div class="exp-header">${isCorrect ? '⭕ 正解！' : '❌ 不正解'}</div>
+            <div class="exp-body">${escapeHtml(q.explanation || '')}</div>
+          </div>
+        `;
+      }
+
+      const isLast = quizIndex >= quizQueue.length - 1;
+      actions.innerHTML = `
+        <button class="btn btn-primary" onclick="nextQuestion()">${isLast ? '結果を見る →' : '次の問題へ →'}</button>
+        <button class="btn btn-secondary btn-sm" onclick="switchView('home')">中断してホームへ</button>
+      `;
+    }
+
+    function setSelfGrade(qid, status) {
+      history[qid] = { status, updatedAt: Date.now() };
+      saveHistory();
+      showToast('自己採点を記録しました');
+    }
+
+    function nextQuestion() {
+      quizIndex++;
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updatePrompt() {
+      const cat = document.getElementById('gen-category').value;
+      const topic = document.getElementById('gen-topic').value.trim() || '指定なし（頻出分野から幅広く）';
+      const diff = document.getElementById('gen-difficulty').value;
+      const count = document.getElementById('gen-count').value || '3';
+
+      let schema = '';
+      if (cat === 'practical') {
+        schema = `[
+  {
+    "category": "practical",
+    "topic": "分野名",
+    "difficulty": "${diff}",
+    "question": "問題文（図表・天気図の読み取りを含む本番形式）",
+    "svg": "<svg viewBox=\\"0 0 460 220\\" width=\\"460\\" height=\\"220\\" xmlns=\\"http://www.w3.org/2000/svg\\">...模式図...</svg>",
+    "svgCaption": "図の簡単な説明",
+    "modelAnswer": "模範解答（50〜100字程度）",
+    "keywords": ["採点キーワード1", "採点キーワード2", "採点キーワード3"],
+    "explanation": "詳しい解説・採点ポイント"
+  }
+]`;
+      } else {
+        schema = `[
+  {
+    "category": "${cat}",
+    "topic": "分野名",
+    "difficulty": "${diff}",
+    "question": "本番形式の問題文（正誤の組み合わせや計算問題も可）",
+    "choices": ["選択肢1", "選択肢2", "選択肢3", "選択肢4", "選択肢5"],
+    "answerIndex": 0,
+    "explanation": "正解番号と、各選択肢が正しい/誤りの理由を含めた詳しい解説"
+  }
+]`;
+      }
+
+      const strictRules = cat === 'practical'
+        ? `【厳守すべき作問ルール（本番レベル）】
+・単純な用語確認は避け、天気図・高層資料・エマグラム等の数値を読み合わせて根拠を論理的に導かせる問題にすること。
+・解答には必ず「位置関係・方向・数値・気象学的な因果関係（渦度移流、温度移流、収束発散、相当温位等）」を含めること。
+・SVG模式図には、判断に必要な等圧線・等高度線・風向風速・気温等の情報を具体的に描き込むこと。
+・keywords には、本番の記述採点で必須となる専門用語や方向表現（例：西側、時計回り、正渦度移流、下降流など）を3〜5個設定すること。`
+        : `【厳守すべき作問ルール（本番レベル）】
+・極端な表現（「必ず」「一切」「0になる」「絶対にない」「完全に」等）を使って消去法で簡単に切れる誤答選択肢は**絶対に作らない**こと。
+・すべての誤答選択肢は、本番の試験のように「一見もっともらしいが、数値・符号・方向・主語と述語・条件の一部・法令の例外規定などが微妙に誤っている」精密なひっかけ選択肢にすること。
+・単なる用語の丸暗記問題ではなく、**(a)〜(c) や (a)〜(d) の正誤組み合わせ問題**、**計算問題**、**グラフ・図表や物理式の理解を問う問題**を全体の半数以上含めること。
+・正解番号（answerIndex）が特定の番号（0など）に偏らないよう、0〜4の間でランダムに分散させること。
+・物理法則・気象業務法および関連政省令に厳密に準拠し、解説では「なぜその選択肢が正しい/誤りなのか」の根拠を明確に示すこと。`;
+
+      const prompt = `あなたは気象予報士試験の作問の専門家です。
+以下の条件と厳格な作問ルールに従い、気象予報士試験の**オリジナル演習問題（本番形式）**を ${count} 問作成してください。
+過去問の丸写しは避け、計算の数値や状況設定を独自に作成してください。
+
+【作成条件】
+・科目：${CATEGORY_LABELS[cat]}
+・分野・テーマ：${topic}
+・難易度：${diff}
+・問題数：${count} 問
+
+${strictRules}
+
+【出力形式】
+必ず以下のJSON配列のみをコードブロック（\`\`\`json ... \`\`\`）で出力してください。解説文をJSONの外に書かないでください。
+answerIndex は 0 始まりの整数（①なら0、②なら1、…）です。
+
+${schema}`;
+
+      document.getElementById('prompt-output').textContent = prompt;
+    }
+
+    function copyPrompt() {
+      const text = document.getElementById('prompt-output').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('プロンプトをコピーしました！Geminiに貼り付けてください。');
+      }).catch(() => {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください。');
+      });
+    }
+
+    function parseAndAddJSON(raw) {
+      let cleaned = raw.trim();
+      const match = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (match) cleaned = match[1].trim();
+      const data = JSON.parse(cleaned);
+      const arr = Array.isArray(data) ? data : [data];
+      let added = 0;
+      arr.forEach((item, i) => {
+        if (!item || !item.question) return;
+        const id = item.id || ('q-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6));
+        questions.push({
+          ...item,
+          id,
+          category: ['general', 'expert', 'practical'].includes(item.category) ? item.category : 'general'
+        });
+        added++;
+      });
+      if (added === 0) throw new Error('有効な問題データが見つかりませんでした。');
+      saveQuestions();
+      showToast(`${added} 問を追加しました！`);
+      document.getElementById('json-import-area').value = '';
+      renderStats();
+    }
+
+    function importJSON() {
+      const raw = document.getElementById('json-import-area').value;
+      if (!raw.trim()) {
+        showToast('JSONテキストを貼り付けてください');
+        return;
+      }
+      try {
+        parseAndAddJSON(raw);
+      } catch (e) {
+        alert('JSONの読み込みに失敗しました。\nエラー内容: ' + e.message);
+      }
+    }
+
+    function importFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          parseAndAddJSON(e.target.result);
+        } catch (err) {
+          alert('ファイルの読み込みに失敗しました。\nエラー内容: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function renderManageTable() {
+      const tbody = document.getElementById('manage-tbody');
+      if (questions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">問題がありません</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = questions.map(q => {
+        const h = history[q.id];
+        let statusText = '<span style="color:var(--muted);">未解答</span>';
+        if (h?.status === 'correct') statusText = '<span style="color:var(--success); font-weight:700;">○ 正解</span>';
+        else if (h?.status === 'partial') statusText = '<span style="color:var(--warning); font-weight:700;">△ 要復習</span>';
+        else if (h?.status === 'wrong') statusText = '<span style="color:var(--danger); font-weight:700;">× 不正解</span>';
+        const snippet = (q.question || '').replace(/\n/g, ' ').slice(0, 48) + ((q.question || '').length > 48 ? '…' : '');
+        return `
+          <tr>
+            <td><span class="badge badge-${q.category}">${CATEGORY_LABELS[q.category] || q.category}</span></td>
+            <td>${escapeHtml(q.topic || '-')}</td>
+            <td>${escapeHtml(snippet)}</td>
+            <td>${statusText}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteQuestion('${q.id}')">削除</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteQuestion(id) {
+      if (!confirm('この問題を削除しますか？')) return;
+      questions = questions.filter(q => q.id !== id);
+      delete history[id];
+      saveQuestions();
+      saveHistory();
+      renderManageTable();
+      renderStats();
+      showToast('削除しました');
+    }
+
+    function resetHistory() {
+      if (!confirm('すべての解答履歴・正答率をリセットしますか？')) return;
+      history = {};
+      saveHistory();
+      renderManageTable();
+      renderStats();
+      showToast('解答履歴をリセットしました');
+    }
+
+    function resetToSamples() {
+      if (!confirm('問題データを初期サンプルのみに戻しますか？（追加した問題は削除されます）')) return;
+      questions = [...SAMPLE_QUESTIONS];
+      history = {};
+      saveQuestions();
+      saveHistory();
+      renderManageTable();
+      renderStats();
+      showToast('初期サンプルに戻しました');
+    }
+
+    function exportAllJSON() {
+      const blob = new Blob([JSON.stringify(questions, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'kishou-yohoushi-questions.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONファイルを書き出しました');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Init
+    loadData();
+    renderStats();
+    updatePrompt();
+  </script>
+</body>
+</html>
